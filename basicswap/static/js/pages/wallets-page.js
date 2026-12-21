@@ -1,6 +1,8 @@
 (function() {
   'use strict';
 
+  const mask = text => window.WalletManager ? window.WalletManager.mask(text) : text;
+
   const WalletsPage = {
     
     init: function() {
@@ -188,11 +190,7 @@
 
             if (currentLabel === labelText) {
               const cleanBalance = balance.toString().replace(/^\+/, '');
-              if (isPending) {
-                element.textContent = `+${cleanBalance} ${ticker}`;
-              } else {
-                element.textContent = `${balance} ${ticker}`;
-              }
+              element.textContent = mask(isPending ? `+${cleanBalance} ${ticker}` : `${balance} ${ticker}`);
               element.setAttribute('data-original-value', `${cleanBalance} ${ticker}`);
             }
           }
@@ -224,7 +222,7 @@
         const pendingSpan = staticPendingElement.querySelector('.coinname-value');
         if (pendingSpan) {
           const cleanPending = coinData.pending.toString().replace(/^\+/, '');
-          pendingSpan.textContent = `+${cleanPending} ${coinData.symbol || coinData.ticker || coinData.name}`;
+          pendingSpan.textContent = mask(`+${cleanPending} ${coinData.symbol || coinData.ticker || coinData.name}`);
           pendingSpan.setAttribute('data-original-value', `+${cleanPending} ${coinData.symbol || coinData.ticker || coinData.name}`);
         }
 
@@ -241,7 +239,7 @@
 
         const usdDiv = staticUsdElement.querySelector('.usd-value');
         if (usdDiv) {
-          usdDiv.textContent = initialUSD;
+          usdDiv.textContent = mask(initialUSD);
         }
         return;
       }
@@ -266,7 +264,7 @@
 
       pendingDiv.innerHTML = `
         <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Pending:</h4>
-        <span class="coinname-value text-sm font-medium text-green-600 dark:text-green-400" data-coinname="${coinData.name}">+${cleanPending} ${coinData.symbol || coinData.ticker || coinData.name}</span>
+        <span class="coinname-value text-sm font-medium text-green-600 dark:text-green-400" data-coinname="${coinData.name}" data-original-value="+${cleanPending} ${coinData.symbol || coinData.ticker || coinData.name}">${mask(`+${cleanPending} ${coinData.symbol || coinData.ticker || coinData.name}`)}</span>
       `;
 
       pendingContainer.appendChild(pendingDiv);
@@ -285,7 +283,7 @@
       usdDiv.className = 'flex mb-2 justify-between items-center';
       usdDiv.innerHTML = `
         <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Pending USD value:</h4>
-        <div class="usd-value text-sm font-medium text-green-600 dark:text-green-400">${initialUSD}</div>
+        <div class="usd-value text-sm font-medium text-green-600 dark:text-green-400">${mask(initialUSD)}</div>
       `;
 
       pendingContainer.appendChild(usdDiv);
@@ -389,7 +387,7 @@
 
         newPendingDiv.innerHTML = `
           <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">${pendingLabel}</h4>
-          <span class="coinname-value text-sm font-medium text-green-600 dark:text-green-400" data-coinname="${coinName}">+${cleanPending} ${ticker}</span>
+          <span class="coinname-value text-sm font-medium text-green-600 dark:text-green-400" data-coinname="${coinName}" data-original-value="+${cleanPending} ${ticker}">${mask(`+${cleanPending} ${ticker}`)}</span>
         `;
 
         insertAfterElement.parentNode.insertBefore(newPendingDiv, insertAfterElement.nextSibling);
@@ -408,7 +406,7 @@
         usdDiv.className = 'flex mb-2 justify-between items-center';
         usdDiv.innerHTML = `
           <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">${pendingLabel.replace(':', '')} USD value:</h4>
-          <div class="usd-value text-sm font-medium text-green-600 dark:text-green-400">${initialUSD}</div>
+          <div class="usd-value text-sm font-medium text-green-600 dark:text-green-400">${mask(initialUSD)}</div>
         `;
 
         newPendingDiv.parentNode.insertBefore(usdDiv, newPendingDiv.nextSibling);
@@ -416,7 +414,7 @@
         const pendingSpan = pendingElement.querySelector('.coinname-value');
         if (pendingSpan) {
           const cleanPending = pendingAmount.toString().replace(/^\+/, '');
-          pendingSpan.textContent = `+${cleanPending} ${ticker}`;
+          pendingSpan.textContent = mask(`+${cleanPending} ${ticker}`);
           pendingSpan.setAttribute('data-original-value', `+${cleanPending} ${ticker}`);
         }
       }

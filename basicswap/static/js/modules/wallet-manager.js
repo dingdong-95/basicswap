@@ -323,7 +323,7 @@ const WalletManager = (function() {
         }
 
         if (usdEl) {
-          usdEl.textContent = `$${usdValue}`;
+          usdEl.textContent = mask(`$${usdValue}`);
           usdEl.setAttribute('data-original-value', usdValue);
         }
       });
@@ -339,7 +339,7 @@ const WalletManager = (function() {
           const coinName = coinValueEl.getAttribute('data-coinname');
           if (!coinName) return;
 
-          const amountStr = coinValueEl.textContent?.trim() || '0';
+          const amountStr = coinValueEl.getAttribute('data-original-value') || coinValueEl.textContent?.trim() || '0';
           const amount = parseFloat(amountStr) || 0;
 
           const coinId = coinName.toLowerCase().replace(' ', '-');
@@ -349,7 +349,7 @@ const WalletManager = (function() {
           if (!price) return;
 
           const usdValue = (amount * price).toFixed(8);
-          el.textContent = `$${usdValue}`;
+          el.textContent = mask(`$${usdValue}`);
           el.setAttribute('data-original-value', usdValue);
         }
       });
@@ -371,7 +371,7 @@ const WalletManager = (function() {
   function updateTotalValues(totalUsd) {
     const totalUsdEl = document.getElementById('total-usd-value');
     if (totalUsdEl) {
-      totalUsdEl.textContent = `$${totalUsd.toFixed(2)}`;
+      totalUsdEl.textContent = mask(`$${totalUsd.toFixed(2)}`);
       totalUsdEl.setAttribute('data-original-value', totalUsd.toString());
       localStorage.setItem('total-usd', totalUsd.toString());
     }
@@ -576,6 +576,10 @@ const WalletManager = (function() {
     }
   }
 
+  function mask(text) {
+    return localStorage.getItem(stateKeys.balancesVisible) === 'true' ? text : '****';
+  }
+
   async function loadBalanceVisibility() {
     const balancesVisible = localStorage.getItem('balancesVisible') === 'true';
     updateVisibility(balancesVisible);
@@ -644,6 +648,8 @@ const WalletManager = (function() {
     updatePrices: function(forceUpdate = false) {
       return updatePrices(forceUpdate);
     },
+
+    mask: mask,
 
     toggleBalances: function() {
       return toggleBalances();
