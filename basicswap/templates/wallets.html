@@ -18,7 +18,19 @@
         <div id="total-usd-value" class="text-5xl font-bold text-white"></div>
         <div id="usd-text" class="text-sm text-white ml-1">USD</div>
       </div>
-        <div id="total-btc-value" class="text-sm text-white mt-2"></div>
+      <div class="flex items-center text-sm text-white mt-2">
+        <div id="total-btc-value"></div>
+        <div id="total-coin-picker" class="coin-picker total-coin-picker">
+          <button type="button" id="total-coin-button" class="total-coin-button" aria-haspopup="listbox" aria-expanded="false" aria-label="Show total in another coin" title="Change currency">
+            <span id="total-coin-label">BTC</span>
+            <span class="coin-picker-chevron"><svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg></span>
+          </button>
+          <div id="total-coin-panel" class="coin-picker-panel total-coin-panel" role="listbox" hidden>
+            <div id="total-coin-list" class="coin-picker-list"></div>
+          </div>
+          <select id="total-coin" class="coin-picker-native" tabindex="-1" aria-hidden="true" hidden></select>
+        </div>
+      </div>
      </div>
       <div class="w-full md:w-1/2 p-3 p-6 container flex flex-wrap items-center justify-end items-center mx-auto">
         <a class="rounded-full flex flex-wrap justify-center px-5 py-3 bg-blue-500 hover:bg-blue-600 font-medium text-sm text-white border dark:bg-gray-500 dark:hover:bg-gray-700 border-blue-500 rounded-md shadow-button focus:ring-0 focus:outline-none" href="/changepassword">{{ lock_svg | safe }}<span>Change/Set Password</span></a>

@@ -15,7 +15,8 @@ const WalletManager = (function() {
     lastUpdate: 'last-update-time',
     previousTotal: 'previous-total-usd',
     currentTotal: 'current-total-usd',
-    balancesVisible: 'balancesVisible'
+    balancesVisible: 'balancesVisible',
+    totalCoin: 'total-coin'
   };
 
   const state = {
@@ -354,7 +355,7 @@ const WalletManager = (function() {
       });
 
       if (state.isWalletsPage) {
-        updateTotalValues(newTotal, prices?.bitcoin?.usd);
+        updateTotalValues(newTotal);
       }
 
       localStorage.setItem(stateKeys.previousTotal, localStorage.getItem(stateKeys.currentTotal) || '0');
@@ -367,7 +368,7 @@ const WalletManager = (function() {
     }
   }
 
-  function updateTotalValues(totalUsd, btcPrice) {
+  function updateTotalValues(totalUsd) {
     const totalUsdEl = document.getElementById('total-usd-value');
     if (totalUsdEl) {
       totalUsdEl.textContent = `$${totalUsd.toFixed(2)}`;
@@ -375,14 +376,92 @@ const WalletManager = (function() {
       localStorage.setItem('total-usd', totalUsd.toString());
     }
 
-    if (btcPrice) {
-      const btcTotal = btcPrice ? totalUsd / btcPrice : 0;
-      const totalBtcEl = document.getElementById('total-btc-value');
-      if (totalBtcEl) {
-        totalBtcEl.textContent = `~ ${btcTotal.toFixed(8)} BTC`;
-        totalBtcEl.setAttribute('data-original-value', btcTotal.toString());
-      }
+    renderTotalCoin();
+  }
+
+  function renderTotalCoin() {
+    const el = document.getElementById('total-btc-value');
+    const option = document.getElementById('total-coin')?.selectedOptions[0];
+    if (!el || !option) return;
+
+    const label = document.getElementById('total-coin-label');
+    if (label) label.textContent = option.text;
+
+    if (localStorage.getItem(stateKeys.balancesVisible) !== 'true') {
+      el.textContent = '****';
+      return;
     }
+
+    const total = parseFloat(document.getElementById('total-usd-value')?.getAttribute('data-original-value'));
+    const price = parseFloat(localStorage.getItem(`${option.value}-price`));
+
+    if (!(price > 0)) {
+      el.textContent = 'price unavailable';
+    } else {
+      el.textContent = Number.isNaN(total) ? '—' : `~ ${(total / price).toFixed(8)}`;
+    }
+  }
+
+  function setupTotalCoin() {
+    const select = document.getElementById('total-coin');
+    if (!select || select.options.length) return;
+
+    const coins = new Map([['bitcoin', { symbol: 'BTC', name: 'Bitcoin' }]]);
+    document.querySelectorAll('.coinname-value').forEach(el => {
+      const name = el.getAttribute('data-coinname');
+      if (name) coins.set(name.toLowerCase().replace(' ', '-'), { symbol: getShortName(name), name });
+    });
+    coins.forEach((c, id) => select.add(new Option(c.symbol, id)));
+
+    const saved = localStorage.getItem(stateKeys.totalCoin);
+    if (coins.has(saved)) select.value = saved;
+
+    select.addEventListener('change', () => {
+      localStorage.setItem(stateKeys.totalCoin, select.value);
+      renderTotalCoin();
+    });
+
+    const picker = document.getElementById('total-coin-picker');
+    const button = document.getElementById('total-coin-button');
+    const panel = document.getElementById('total-coin-panel');
+    const list = document.getElementById('total-coin-list');
+
+    coins.forEach((c, id) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'coin-picker-item';
+      item.dataset.id = id;
+      item.innerHTML = `<img class="coin-picker-icon" alt="" src="/static/images/coins/${window.CoinManager.getCoinIcon(c.name)}" onerror="this.style.visibility='hidden'"><span class="coin-picker-name"></span>`;
+      item.lastChild.textContent = c.symbol;
+      list.appendChild(item);
+    });
+
+    const toggle = (open) => {
+      panel.hidden = !open;
+      picker.classList.toggle('open', open);
+      button.setAttribute('aria-expanded', open);
+      if (!open) return;
+      const rect = button.getBoundingClientRect();
+      panel.style.left = `${rect.left}px`;
+      panel.style.top = `${rect.bottom + 4}px`;
+      list.querySelectorAll('.coin-picker-item').forEach(i => i.classList.toggle('selected', i.dataset.id === select.value));
+    };
+
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggle(panel.hidden);
+    });
+    list.addEventListener('click', (e) => {
+      const item = e.target.closest('.coin-picker-item');
+      if (!item) return;
+      select.value = item.dataset.id;
+      select.dispatchEvent(new Event('change'));
+    });
+    document.addEventListener('click', () => toggle(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+    ['resize', 'scroll'].forEach(ev => window.addEventListener(ev, () => toggle(false)));
+
+    renderTotalCoin();
   }
 
   async function toggleBalances() {
@@ -458,18 +537,13 @@ const WalletManager = (function() {
     });
 
     if (state.isWalletsPage) {
-      ['total-usd-value', 'total-btc-value'].forEach(id => {
-        const el = document.getElementById(id);
-        const originalValue = el?.getAttribute('data-original-value');
-        if (el && originalValue) {
-          if (id === 'total-usd-value') {
-            el.textContent = `$${parseFloat(originalValue).toFixed(2)}`;
-            el.classList.add('font-extrabold');
-          } else {
-            el.textContent = `~ ${parseFloat(originalValue).toFixed(8)} BTC`;
-          }
-        }
-      });
+      const totalUsdEl = document.getElementById('total-usd-value');
+      const originalValue = totalUsdEl?.getAttribute('data-original-value');
+      if (originalValue) {
+        totalUsdEl.textContent = `$${parseFloat(originalValue).toFixed(2)}`;
+        totalUsdEl.classList.add('font-extrabold');
+      }
+      renderTotalCoin();
     }
   }
 
@@ -544,6 +618,7 @@ const WalletManager = (function() {
         hideBalancesToggle.addEventListener('click', toggleBalances);
       }
 
+      setupTotalCoin();
       await loadBalanceVisibility();
 
       if (state.priceUpdateInterval) {
